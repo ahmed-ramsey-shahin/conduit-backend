@@ -1,10 +1,5 @@
--- Run database drop/create while connected to a maintenance DB (e.g., postgres)
 DROP DATABASE IF EXISTS conduit WITH (FORCE);
 CREATE DATABASE conduit;
-
-\connect conduit
-
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE TABLE users (
     id UUID NOT NULL DEFAULT gen_random_uuid(),
