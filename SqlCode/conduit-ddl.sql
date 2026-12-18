@@ -1,127 +1,120 @@
-IF DB_ID('conduit') IS NOT NULL
-BEGIN
-    ALTER DATABASE conduit SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-    DROP DATABASE conduit;
-END
-GO
-
+-- Run database drop/create while connected to a maintenance DB (e.g., postgres)
+DROP DATABASE IF EXISTS conduit WITH (FORCE);
 CREATE DATABASE conduit;
-GO
 
-USE conduit;
-GO
+\connect conduit
 
-CREATE TABLE Users (
-	Id UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_Users_Id DEFAULT (NEWSEQUENTIALID()),
-	Username NVARCHAR(25) NOT NULL,
-	Email NVARCHAR(254) NOT NULL,
-	PasswordHash NVARCHAR(254) NOT NULL,
-	Image NVARCHAR(2048) NULL,
-	Bio NVARCHAR(500) NULL,
-	CONSTRAINT PK_Users PRIMARY KEY CLUSTERED (Id),
-	CONSTRAINT UQ_Users_Username UNIQUE NONCLUSTERED (Username),
-	CONSTRAINT UQ_Users_Email UNIQUE NONCLUSTERED (Email)
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE TABLE users (
+    id UUID NOT NULL DEFAULT gen_random_uuid(),
+    username VARCHAR(25) NOT NULL,
+    email VARCHAR(254) NOT NULL,
+    password_hash VARCHAR(254) NOT NULL,
+    image VARCHAR(2048) NULL,
+    bio VARCHAR(500) NULL,
+    CONSTRAINT pk_users PRIMARY KEY (id),
+    CONSTRAINT uq_users_username UNIQUE (username),
+    CONSTRAINT uq_users_email UNIQUE (email)
 );
 
-CREATE TABLE Tags (
-	Tag NVARCHAR(50) NOT NULL,
-	CONSTRAINT PK_Tags PRIMARY KEY CLUSTERED (Tag)
+CREATE TABLE tags (
+    tag VARCHAR(50) NOT NULL,
+    CONSTRAINT pk_tags PRIMARY KEY (tag)
 );
 
-CREATE TABLE Followers (
-	FollowerId UNIQUEIDENTIFIER NOT NULL,
-	FollowedId UNIQUEIDENTIFIER NOT NULL,
-	CONSTRAINT PK_Followers PRIMARY KEY CLUSTERED (FollowerId, FollowedId),
-	CONSTRAINT FK_Followers_Follower FOREIGN KEY (FollowerId)
-		REFERENCES dbo.Users (Id)
-		ON DELETE NO ACTION
-		ON UPDATE NO ACTION,
-	CONSTRAINT FK_Followers_Followed FOREIGN KEY (FollowedId)
-		REFERENCES dbo.Users (Id)
-		ON DELETE NO ACTION
-		ON UPDATE NO ACTION,
-	CONSTRAINT CK_Followers_NotSelf CHECK (FollowerId <> FollowedId)
+CREATE TABLE followers (
+    follower_id UUID NOT NULL,
+    followed_id UUID NOT NULL,
+    CONSTRAINT pk_followers PRIMARY KEY (follower_id, followed_id),
+    CONSTRAINT fk_followers_follower FOREIGN KEY (follower_id)
+        REFERENCES users (id)
+        ON DELETE NO ACTION
+        ON UPDATE NO ACTION,
+    CONSTRAINT fk_followers_followed FOREIGN KEY (followed_id)
+        REFERENCES users (id)
+        ON DELETE NO ACTION
+        ON UPDATE NO ACTION,
+    CONSTRAINT ck_followers_not_self CHECK (follower_id <> followed_id)
 );
 
-CREATE TABLE Articles (
-	Id UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_Articles_Id DEFAULT (NEWSEQUENTIALID()),
-	Title NVARCHAR(65) NOT NULL,
-	Slug NVARCHAR(100) NOT NULL,
-	Description NVARCHAR(160) NOT NULL,
-	Body NVARCHAR(MAX) NOT NULL,
-	AuthorId UNIQUEIDENTIFIER NOT NULL,
-	CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_Articles_CreatedAt DEFAULT (SYSUTCDATETIME()),
-	UpdatedAt DATETIME2 NULL,
-	CONSTRAINT PK_Articles PRIMARY KEY CLUSTERED (Id),
-	CONSTRAINT UQ_Articles_Slug UNIQUE NONCLUSTERED (Slug),
-	CONSTRAINT FK_Articles_AuthorId FOREIGN KEY (AuthorId)
-		REFERENCES dbo.Users (Id)
-		ON DELETE NO ACTION
-		ON UPDATE NO ACTION
+CREATE TABLE articles (
+    id UUID NOT NULL DEFAULT gen_random_uuid(),
+    title VARCHAR(65) NOT NULL,
+    slug VARCHAR(100) NOT NULL,
+    description VARCHAR(160) NOT NULL,
+    body TEXT NOT NULL,
+    author_id UUID NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    updated_at TIMESTAMPTZ NULL,
+    CONSTRAINT pk_articles PRIMARY KEY (id),
+    CONSTRAINT uq_articles_slug UNIQUE (slug),
+    CONSTRAINT fk_articles_author_id FOREIGN KEY (author_id)
+        REFERENCES users (id)
+        ON DELETE NO ACTION
+        ON UPDATE NO ACTION
 );
 
-CREATE TABLE ArticleTags (
-	ArticleId UNIQUEIDENTIFIER NOT NULL,
-	Tag NVARCHAR(50) NOT NULL,
-	CONSTRAINT PK_ArticleTags PRIMARY KEY CLUSTERED (ArticleId, Tag),
-	CONSTRAINT FK_ArticleTags_ArticleId FOREIGN KEY (ArticleId)
-		REFERENCES dbo.Articles (Id)
-		ON DELETE CASCADE
-		ON UPDATE NO ACTION,
-	CONSTRAINT FK_ArticleTags_TagId FOREIGN KEY (Tag)
-		REFERENCES dbo.Tags (Tag)
-		ON DELETE NO ACTION
-		ON UPDATE NO ACTION
+CREATE TABLE article_tags (
+    article_id UUID NOT NULL,
+    tag VARCHAR(50) NOT NULL,
+    CONSTRAINT pk_article_tags PRIMARY KEY (article_id, tag),
+    CONSTRAINT fk_article_tags_article_id FOREIGN KEY (article_id)
+        REFERENCES articles (id)
+        ON DELETE CASCADE
+        ON UPDATE NO ACTION,
+    CONSTRAINT fk_article_tags_tag_id FOREIGN KEY (tag)
+        REFERENCES tags (tag)
+        ON DELETE NO ACTION
+        ON UPDATE NO ACTION
 );
 
-CREATE TABLE UserFavourites (
-	UserId UNIQUEIDENTIFIER NOT NULL,
-	ArticleId UNIQUEIDENTIFIER NOT NULL,
-	CONSTRAINT PK_UserFavourites PRIMARY KEY (UserId, ArticleId),
-	CONSTRAINT FK_UserFavourites_UserId FOREIGN KEY (UserId)
-		REFERENCES dbo.Users (Id)
-		ON DELETE NO ACTION
-		ON UPDATE NO ACTION,
-	CONSTRAINT FK_UserFavourites_ArticleId FOREIGN KEY (ArticleId)
-		REFERENCES dbo.Articles (Id)
-		ON DELETE CASCADE
-		ON UPDATE NO ACTION
+CREATE TABLE user_favourites (
+    user_id UUID NOT NULL,
+    article_id UUID NOT NULL,
+    CONSTRAINT pk_user_favourites PRIMARY KEY (user_id, article_id),
+    CONSTRAINT fk_user_favourites_user_id FOREIGN KEY (user_id)
+        REFERENCES users (id)
+        ON DELETE NO ACTION
+        ON UPDATE NO ACTION,
+    CONSTRAINT fk_user_favourites_article_id FOREIGN KEY (article_id)
+        REFERENCES articles (id)
+        ON DELETE CASCADE
+        ON UPDATE NO ACTION
 );
 
-CREATE TABLE Comments (
-	Id UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_Comments_Id DEFAULT (NEWSEQUENTIALID()),
-	CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_Comments_CreatedAt DEFAULT (SYSUTCDATETIME()),
-	UpdatedAt DATETIME2 NULL,
-	Body NVARCHAR(MAX) NOT NULL,
-	AuthorId UNIQUEIDENTIFIER NOT NULL,
-	ArticleId UNIQUEIDENTIFIER NOT NULL,
-	CONSTRAINT PK_Comments PRIMARY KEY CLUSTERED (Id),
-	CONSTRAINT FK_Comments_AuthorId FOREIGN KEY (AuthorId)
-		REFERENCES dbo.Users (Id)
-		ON DELETE NO ACTION
-		ON UPDATE NO ACTION,
-	CONSTRAINT FK_Comments_ArticleId FOREIGN KEY (ArticleId)
-		REFERENCES dbo.Articles (Id)
-		ON DELETE CASCADE
-		ON UPDATE NO ACTION
+CREATE TABLE comments (
+    id UUID NOT NULL DEFAULT gen_random_uuid(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    updated_at TIMESTAMPTZ NULL,
+    body TEXT NOT NULL,
+    author_id UUID NOT NULL,
+    article_id UUID NOT NULL,
+    CONSTRAINT pk_comments PRIMARY KEY (id),
+    CONSTRAINT fk_comments_author_id FOREIGN KEY (author_id)
+        REFERENCES users (id)
+        ON DELETE NO ACTION
+        ON UPDATE NO ACTION,
+    CONSTRAINT fk_comments_article_id FOREIGN KEY (article_id)
+        REFERENCES articles (id)
+        ON DELETE CASCADE
+        ON UPDATE NO ACTION
 );
 
-CREATE NONCLUSTERED INDEX IX_Articles_CreatedAt
-ON dbo.Articles (CreatedAt DESC);
+CREATE INDEX ix_articles_created_at
+    ON articles (created_at DESC);
 
-CREATE NONCLUSTERED INDEX IX_Articles_AuthorId_CreatedAt
-ON dbo.Articles (AuthorId, CreatedAt DESC);
+CREATE INDEX ix_articles_author_id_created_at
+    ON articles (author_id, created_at DESC);
 
-CREATE NONCLUSTERED INDEX IX_ArticleTags_Tag
-ON dbo.ArticleTags (Tag, ArticleId);
+CREATE INDEX ix_article_tags_tag
+    ON article_tags (tag, article_id);
 
-CREATE NONCLUSTERED INDEX IX_UserFavourites_ArticleId
-ON dbo.UserFavourites (ArticleId, UserId);
+CREATE INDEX ix_user_favourites_article_id
+    ON user_favourites (article_id, user_id);
 
-CREATE NONCLUSTERED INDEX IX_Comments_ArticleId
-ON dbo.Comments (ArticleId, CreatedAt);
+CREATE INDEX ix_comments_article_id
+    ON comments (article_id, created_at);
 
-CREATE NONCLUSTERED INDEX IX_UserFavourites_UserId
-ON dbo.UserFavourites (UserId, ArticleId);
-
-GO
+CREATE INDEX ix_user_favourites_user_id
+    ON user_favourites (user_id, article_id);
