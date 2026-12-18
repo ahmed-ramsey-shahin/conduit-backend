@@ -3,21 +3,22 @@
 public sealed class TagEntity : IEquatable<TagEntity>
 {
     public string Tag { get; } = null!;
-    
+    public const int TagMaxLength = 50;
+
     private TagEntity() {}
     
     private TagEntity(string tag)
     {
-        tag = tag.ToLowerInvariant().Trim();
-
-        if (string.IsNullOrEmpty(tag))
+        if (string.IsNullOrWhiteSpace(tag))
         {
             throw new InvalidTagException("Tag must not be empty");
         }
+        
+        tag = tag.ToLowerInvariant().Trim();
 
-        if (tag.Length > 50)
+        if (tag.Length > TagMaxLength)
         {
-            throw new InvalidTagException("Tag must not be longer than 50 characters");
+            throw new InvalidTagException($"Tag must not be longer than {TagMaxLength} characters");
         }
 
         Tag = tag;
@@ -28,7 +29,7 @@ public sealed class TagEntity : IEquatable<TagEntity>
         return new TagEntity(tag);
     }
 
-    public override bool Equals(Object? obj)
+    public override bool Equals(object? obj)
     {
         return ReferenceEquals(this, obj) || obj is TagEntity other && Equals(other);
     }
@@ -49,4 +50,7 @@ public sealed class TagEntity : IEquatable<TagEntity>
         if (ReferenceEquals(this, other)) return true;
         return Tag == other.Tag;
     }
+    
+    public static bool operator ==(TagEntity? left, TagEntity? right) => Equals(left, right);
+    public static bool operator !=(TagEntity? left, TagEntity? right) => !Equals(left, right);
 }
