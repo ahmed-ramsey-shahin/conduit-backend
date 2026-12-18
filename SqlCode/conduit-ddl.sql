@@ -20,17 +20,17 @@ CREATE TABLE tags (
 
 CREATE TABLE followers (
     follower_id UUID NOT NULL,
-    followed_id UUID NOT NULL,
-    CONSTRAINT pk_followers PRIMARY KEY (follower_id, followed_id),
+    followee_id UUID NOT NULL,
+    CONSTRAINT pk_followers PRIMARY KEY (follower_id, followee_id),
     CONSTRAINT fk_followers_follower FOREIGN KEY (follower_id)
         REFERENCES users (id)
         ON DELETE NO ACTION
         ON UPDATE NO ACTION,
-    CONSTRAINT fk_followers_followed FOREIGN KEY (followed_id)
+    CONSTRAINT fk_followers_followee FOREIGN KEY (followee_id)
         REFERENCES users (id)
         ON DELETE NO ACTION
         ON UPDATE NO ACTION,
-    CONSTRAINT ck_followers_not_self CHECK (follower_id <> followed_id)
+    CONSTRAINT ck_followers_not_self CHECK (follower_id <> followee_id)
 );
 
 CREATE TABLE articles (
@@ -64,15 +64,15 @@ CREATE TABLE article_tags (
         ON UPDATE NO ACTION
 );
 
-CREATE TABLE user_favourites (
+CREATE TABLE user_favorites (
     user_id UUID NOT NULL,
     article_id UUID NOT NULL,
-    CONSTRAINT pk_user_favourites PRIMARY KEY (user_id, article_id),
-    CONSTRAINT fk_user_favourites_user_id FOREIGN KEY (user_id)
+    CONSTRAINT pk_user_favorites PRIMARY KEY (user_id, article_id),
+    CONSTRAINT fk_user_favorites_user_id FOREIGN KEY (user_id)
         REFERENCES users (id)
         ON DELETE NO ACTION
         ON UPDATE NO ACTION,
-    CONSTRAINT fk_user_favourites_article_id FOREIGN KEY (article_id)
+    CONSTRAINT fk_user_favorites_article_id FOREIGN KEY (article_id)
         REFERENCES articles (id)
         ON DELETE CASCADE
         ON UPDATE NO ACTION
@@ -105,11 +105,11 @@ CREATE INDEX ix_articles_author_id_created_at
 CREATE INDEX ix_article_tags_tag
     ON article_tags (tag, article_id);
 
-CREATE INDEX ix_user_favourites_article_id
-    ON user_favourites (article_id, user_id);
+CREATE INDEX ix_user_favorites_article_id
+    ON user_favorites (article_id, user_id);
 
 CREATE INDEX ix_comments_article_id
     ON comments (article_id, created_at);
 
-CREATE INDEX ix_user_favourites_user_id
-    ON user_favourites (user_id, article_id);
+CREATE INDEX ix_user_favorites_user_id
+    ON user_favorites (user_id, article_id);
