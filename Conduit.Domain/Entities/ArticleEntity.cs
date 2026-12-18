@@ -11,6 +11,10 @@ public sealed class ArticleEntity : IEquatable<ArticleEntity>
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? UpdatedAt { get; private set; }
     public UserEntity? Author { get; private set; }
+
+    private readonly List<TagEntity> _tags = [];
+    public IReadOnlyCollection<TagEntity> Tags => _tags.AsReadOnly();
+    
     public const int TitleMaxLength = 65;
     public const int TitleMinLength = 5;
     public const int DescriptionMaxLength = 160;
@@ -87,9 +91,11 @@ public sealed class ArticleEntity : IEquatable<ArticleEntity>
     }
 
     public static ArticleEntity Create(Guid id, string title, string slug, string description, string body,
-        Guid authorId)
+        Guid authorId, IEnumerable<TagEntity>? tags)
     {
-        return new ArticleEntity(id, title, slug, description, body, authorId);
+        var article = new ArticleEntity(id, title, slug, description, body, authorId);
+        article.SetTags(tags);
+        return article;
     }
 
     public void Update(string? title, string? slug, string? description, string? body)
@@ -152,6 +158,21 @@ public sealed class ArticleEntity : IEquatable<ArticleEntity>
         {
             UpdatedAt = DateTimeOffset.UtcNow;
         }
+    }
+
+    public void SetTags(IEnumerable<TagEntity>? tags)
+    {
+        var normalized = (tags ?? [])
+            .Distinct()
+            .ToList();
+
+        if (_tags.Count == normalized.Count && !_tags.Except(normalized).Any())
+        {
+            return;
+        }
+
+        _tags.Clear();
+        _tags.AddRange(normalized);
     }
 
     public override bool Equals(object? obj)
