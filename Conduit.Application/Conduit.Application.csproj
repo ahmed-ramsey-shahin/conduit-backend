@@ -4,6 +4,17 @@
     <ProjectReference Include="..\Conduit.Domain\Conduit.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="FluentResults" Version="4.0.0" />
+    <PackageReference Include="MediatR" Version="15.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Common\Repositories\" />
+    <Folder Include="Features\Users\Commands\CreateUserCommand\" />
+    <Folder Include="Features\Users\Queries\" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
