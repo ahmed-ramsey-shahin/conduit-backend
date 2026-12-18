@@ -1,3 +1,7 @@
 <Solution>
-  <Project Path="conduit.csproj" />
+  <Project Path="Conduit.Api/Conduit.Api.csproj" />
+  <Project Path="Conduit.Application/Conduit.Application.csproj" />
+  <Project Path="Conduit.Domain/Conduit.Domain.csproj" />
+  <Project Path="Conduit.Infrastructure/Conduit.Infrastructure.csproj" />
+  <Project Path="Conduit.Tests/Conduit.Tests.csproj" />
 </Solution>

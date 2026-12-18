@@ -1,0 +1,11 @@
+@Conduit.Api_HostAddress = http://localhost:5072
+
+GET {{Conduit.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{Conduit.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
