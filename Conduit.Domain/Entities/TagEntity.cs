@@ -10,7 +10,7 @@ public sealed class TagEntity : IEquatable<TagEntity>
     {
         tag = tag.ToLowerInvariant().Trim();
 
-        if (tag.IsWhiteSpace())
+        if (string.IsNullOrEmpty(tag))
         {
             throw new InvalidTagException("Tag must not be empty");
         }
