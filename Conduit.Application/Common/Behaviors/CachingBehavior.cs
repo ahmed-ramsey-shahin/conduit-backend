@@ -1,17 +1,17 @@
 ﻿using Conduit.Application.Common.Interfaces;
+using Conduit.Application.Common.Results;
 using Conduit.Application.Common.Services;
-using FluentResults;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
 namespace Conduit.Application.Common.Behaviors;
 
-public class CachingBehavior<TRequest, TResponse, TResult>(
+public class CachingBehavior<TRequest, TResponse>(
     ICacheService cacheService,
-    ILogger<CachingBehavior<TRequest, TResponse, TResult>> logger
+    ILogger<CachingBehavior<TRequest, TResponse>> logger
 ) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
-    where TResponse : IResult<TResult>
+    where TResponse : IResult
 {
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
@@ -25,7 +25,7 @@ public class CachingBehavior<TRequest, TResponse, TResult>(
             logger.LogInformation("Checking cache for {RequestName} and {CacheKey}.", typeof(TRequest).Name, cachedQuery.CacheKey);
         }
 
-        var cacheResult = await cacheService.GetAsync<TResult>(cachedQuery.CacheKey, cancellationToken);
+        var cacheResult = await cacheService.GetAsync<TResponse>(cachedQuery.CacheKey, cancellationToken);
 
         if (cacheResult is not null)
         {
@@ -34,7 +34,7 @@ public class CachingBehavior<TRequest, TResponse, TResult>(
                 logger.LogInformation("{CacheKey} was found in the cache.", cachedQuery.CacheKey);
             }
 
-            return (dynamic) Result.Ok(cacheResult);
+            return cacheResult;
         }
 
         if (logger.IsEnabled(LogLevel.Information))
@@ -44,7 +44,7 @@ public class CachingBehavior<TRequest, TResponse, TResult>(
 
         var result = await next(cancellationToken);
 
-        if (result.IsFailed)
+        if (result.IsError)
         {
             if (logger.IsEnabled(LogLevel.Warning))
             {
@@ -63,7 +63,7 @@ public class CachingBehavior<TRequest, TResponse, TResult>(
             logger.LogInformation("Storing {CacheKey} to cache.", cachedQuery.CacheKey);
         }
 
-        await cacheService.SetAsync(cachedQuery.CacheKey, result.Value, cachedQuery.Expiration, cancellationToken);
+        await cacheService.SetAsync(cachedQuery.CacheKey, result, cachedQuery.Expiration, cancellationToken);
         return result;
     }
 }
