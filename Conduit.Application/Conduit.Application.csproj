@@ -13,8 +13,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Common\Repositories\" />
-    <Folder Include="Features\Users\Commands\CreateUserCommand\" />
     <Folder Include="Features\Users\Queries\" />
   </ItemGroup>
 
